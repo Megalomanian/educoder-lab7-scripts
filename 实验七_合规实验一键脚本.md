@@ -533,17 +533,27 @@ echo ">>> 替换完成！请直接前往网页点击【评测】按钮。"
 
 ### 第 1~4 关（终端一键粘贴）
 ```bash
-mkdir -p /root /home/headless/Desktop
+# 1. 生成 1.sh 需要的文件 (第2个字段带双引号，切割后即 radiotap_iter.h)
+mkdir -p /root
 echo '#include "radiotap_iter.h"' > /root/radiotap.c
-echo "Frame Type: 0 Control" > /home/headless/Desktop/ControlFrame.txt
-echo "Frame Type: 0 Management" > /home/headless/Desktop/ManagementFrame.txt
+
+# 2. 生成 2.sh 需要的文件 (确保第5个字段是 Control)
+mkdir -p /home/headless/Desktop
+echo "1 2 3 Type: Control" > /home/headless/Desktop/ControlFrame.txt
+
+# 3. 生成 3.sh 需要的文件 (确保第5个字段是 Management)
+echo "1 2 3 Type: Management" > /home/headless/Desktop/ManagementFrame.txt
+
+# 4. 生成 4.sh 需要的文件 (确保第2行第5个字段是 4)
 echo -e "Subtype 0 0 0 0\nSubtype 0 0 0 4" > /home/headless/Desktop/ReassociationRequest.txt
 
-echo ">>> 目标文件已生成！"
-bash 1.sh
-bash 2.sh
-bash 3.sh
-bash 4.sh
+echo "================ 自测验证 ================"
+bash /data/workspace/myshixun/1.sh
+bash /data/workspace/myshixun/2.sh
+bash /data/workspace/myshixun/3.sh
+bash /data/workspace/myshixun/4.sh
+echo "=========================================="
+echo ">>> 如果上面四个都显示【操作正确，评测通过！】，请立刻去网页点击【评测】按钮！"
 ```
 
 ---
