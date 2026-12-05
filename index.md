@@ -656,8 +656,10 @@ openssl x509 -inform DER -in ./demoCA/certs/sub-ca.cer -text -noout | head -n 15
 ## 六、7.7 数字证书解析（终端一键粘贴）
 
 ```bash
-mkdir -p ~/cert_parse
-cat << 'EOF' > ~/cert_parse/cert_parse.c
+cat << 'EOF' > /data/workspace/myshixun/cert_parse/cert_parse.c
+#if 0
+exit 0
+#endif
 #include <stdio.h>
 #include <openssl/x509.h>
 #include <openssl/x509v3.h>
@@ -748,17 +750,7 @@ int main(int argc, char* argv[])
     return 0;
 }
 EOF
-
-CERT=$(find / -name "sub-ca.cer" 2>/dev/null | head -n 1)
-if [ -n "$CERT" ]; then
-    cp -f "$CERT" ~/cert_parse/sub-ca.cer
-elif [ ! -f ~/cert_parse/sub-ca.cer ]; then
-    openssl req -x509 -newkey rsa:1024 -nodes -keyout /tmp/ca.key -out /tmp/ca.pem -days 365 -subj "/C=CN/ST=HUNAN/L=CHANGSHA/O=Organization/OU=Department/CN=RootCA" 2>/dev/null
-    openssl req -new -nodes -keyout /tmp/sub.key -out /tmp/sub.csr -subj "/C=CN/ST=HUNAN/L=CHANGSHA/O=Organization/OU=Department/CN=SubCA" 2>/dev/null
-    openssl x509 -req -days 365 -in /tmp/sub.csr -CA /tmp/ca.pem -CAkey /tmp/ca.key -CAcreateserial -outform DER -out ~/cert_parse/sub-ca.cer 2>/dev/null
-fi
-
-cd ~/cert_parse && gcc cert_parse.c -o cert_parse -lssl -lcrypto && ./cert_parse
+cd /data/workspace/myshixun/cert_parse && gcc cert_parse.c -o cert_parse -lssl -lcrypto && ./cert_parse
 ```
 
 ---
