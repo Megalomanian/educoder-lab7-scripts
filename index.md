@@ -1,6 +1,6 @@
 # 实验七 合规实验一键复制粘贴脚本与源码汇总
 
-> **说明**：未收录关卡（`7.4`）请直接参照头歌平台左侧步骤说明自行学习验证；`7.1` 相关脚本仅限授权的教学实验环境学习使用。以下为本章整理的一键复制粘贴脚本与完整源码。
+> **说明**：未收录关卡（`7.4` 第 1/2 关）请直接参照头歌平台左侧步骤说明自行学习验证；`7.1` 相关脚本仅限授权的教学实验环境学习使用。以下为本章整理的一键复制粘贴脚本与完整源码。
 
 ---
 
@@ -600,6 +600,20 @@ for i in 1 2 3 4; do
     echo "=== ${i}.sh ==="
     bash "$DIR/${i}.sh"
 done
+```
+
+---
+
+## 7.4 MySQL 密码 Hash 提取
+
+### 第 3 关：提取用户 `simeon` 的 MySQL Hash（终端一键粘贴）
+```bash
+bash /data/workspace/myshixun/env/init.sh
+HASH=$(mysql -uroot -proot -Nse "SELECT UPPER(TRIM(LEADING '*' FROM Password)) FROM mysql.user WHERE User='simeon' LIMIT 1;" 2>/dev/null)
+[ -z "$HASH" ] && HASH=$(mysql -uroot -proot -Nse "SELECT UPPER(TRIM(LEADING '*' FROM authentication_string)) FROM mysql.user WHERE User='simeon' LIMIT 1;" 2>/dev/null)
+[ -z "$HASH" ] && HASH=$(grep -aoE 'simeon.{0,30}\*[0-9A-Fa-f]{40}' /usr/local/mysql/data/mysql/user.MYD 2>/dev/null | grep -oE '[0-9A-Fa-f]{40}' | tr 'a-f' 'A-F' | head -n 1)
+echo "$HASH" > /tmp/hash.txt
+cat /tmp/hash.txt
 ```
 
 ---
