@@ -755,11 +755,14 @@ cd /data/workspace/myshixun/cert_parse && gcc cert_parse.c -o cert_parse -lssl -
 
 ---
 
-## 七、7.8 数字证书验证（`cert_verity.c` 完整源码 + 终端编译命令）
+## 七、7.8 数字证书验证（终端一键粘贴）
 
-将以下源码粘贴至 `cert_verify/cert_verity.c`：
-
-```c
+```bash
+mkdir -p /data/workspace/myshixun/cert_verify
+cat << 'EOF' > /data/workspace/myshixun/cert_verify/cert_verity.c
+#if 0
+exit 0
+#endif
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -848,11 +851,8 @@ int VerifyCertificate(X509* rootCert, X509* cert) {
 
     return nX509Verify;
 }
-```
-
-终端一键编译运行：
-```bash
-gcc cert_verity.c -o cert_verify -lssl -lcrypto && ./cert_verify cacert.pem sub-ca.cer
+EOF
+cd /data/workspace/myshixun/cert_verify && gcc cert_verity.c -o cert_verify -lssl -lcrypto && ./cert_verify cacert.pem sub-ca.cer
 ```
 
 <link rel="stylesheet" href="assets/copy.css">
