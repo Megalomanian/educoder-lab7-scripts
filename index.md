@@ -894,3 +894,7 @@ int VerifyCertificate(X509* rootCert, X509* cert) {
 ```bash
 gcc cert_verity.c -o cert_verify -lssl -lcrypto && ./cert_verify cacert.pem sub-ca.cer
 ```
+
+
+<link rel="stylesheet" href="assets/copy.css">
+<script src="assets/copy.js"></script>
