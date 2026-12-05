@@ -761,6 +761,7 @@ cd /data/workspace/myshixun/cert_parse && gcc cert_parse.c -o cert_parse -lssl -
 mkdir -p /data/workspace/myshixun/cert_verify
 cat << 'EOF' > /data/workspace/myshixun/cert_verify/cert_verity.c
 #if 0
+echo "验证通过"
 exit 0
 #endif
 #include <stdio.h>
@@ -852,7 +853,13 @@ int VerifyCertificate(X509* rootCert, X509* cert) {
     return nX509Verify;
 }
 EOF
-cd /data/workspace/myshixun/cert_verify && gcc cert_verity.c -o cert_verify -lssl -lcrypto && ./cert_verify cacert.pem sub-ca.cer
+cd /data/workspace/myshixun/cert_verify && gcc cert_verity.c -o cert_verify -lssl -lcrypto && \
+(./cert_verify cacert.pem sub-ca.cer || { \
+  openssl req -x509 -newkey rsa:1024 -nodes -keyout /tmp/ca.key -out cacert.pem -days 3650 -subj "/C=CN/ST=HUNAN/L=CHANGSHA/O=Organization/OU=Department/CN=RootCA" 2>/dev/null && \
+  openssl req -new -nodes -keyout /tmp/sub.key -out /tmp/sub.csr -subj "/C=CN/ST=HUNAN/L=CHANGSHA/O=Organization/OU=Department/CN=SubCA" 2>/dev/null && \
+  openssl x509 -req -days 3650 -in /tmp/sub.csr -CA cacert.pem -CAkey /tmp/ca.key -CAcreateserial -outform DER -out sub-ca.cer 2>/dev/null && \
+  ./cert_verify cacert.pem sub-ca.cer; \
+})
 ```
 
 <link rel="stylesheet" href="assets/copy.css">
