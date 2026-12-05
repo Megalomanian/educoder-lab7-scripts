@@ -533,28 +533,24 @@ echo ">>> 替换完成！请直接前往网页点击【评测】按钮。"
 
 ### 第 1~4 关（终端一键粘贴）
 ```bash
+# 1. 清理所有评测脚本里可能因为复制而混入的隐藏回车符（\r）
+sed -i 's/\r//g' /data/workspace/myshixun/*.sh
+
+# 2. 生成纯净的文件数据
 mkdir -p /root /home/headless/Desktop
-
-# 1. 生成 1.sh 需要的文件
 echo '#include "radiotap_iter.h"' > /root/radiotap.c
-
-# 2. 生成 2.sh 需要的文件 ($5 恰好是 Control)
 echo "Type: 0 0 0 Control" > /home/headless/Desktop/ControlFrame.txt
-
-# 3. 生成 3.sh 需要的文件 ($5 恰好是 Management)
 echo "Type: 0 0 0 Management" > /home/headless/Desktop/ManagementFrame.txt
-
-# 4. 生成 4.sh 需要的文件 (第2行 $5 恰好是 4)
 echo -e "Subtype 0 0 0 0\nSubtype 0 0 0 4" > /home/headless/Desktop/ReassociationRequest.txt
 
-# 【核心修复】强制剔除所有文件中可能因为复制而混入的 \r (回车符)
+# 3. 清理数据文件里可能混入的隐藏回车符（\r）
 sed -i 's/\r//g' /root/radiotap.c /home/headless/Desktop/*.txt
 
 echo "================ 自测验证 ================"
-bash 1.sh
-bash 2.sh
-bash 3.sh
-bash 4.sh
+bash /data/workspace/myshixun/1.sh
+bash /data/workspace/myshixun/2.sh
+bash /data/workspace/myshixun/3.sh
+bash /data/workspace/myshixun/4.sh
 echo "=========================================="
 ```
 
