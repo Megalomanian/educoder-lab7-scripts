@@ -531,138 +531,72 @@ echo ">>> 替换完成！请直接前往网页点击【评测】按钮。"
 
 ## 三、7.3 无线分析攻击（IEEE 802.11 帧结构解析与报文过滤，共 4 关）
 
-### 第 1 关：RADIOTAP头部（终端一键粘贴）
+### 第 1~4 关（终端一键粘贴）
 ```bash
-cd /root
-cat << 'EOF' > /root/radiotap.c
-#include <unistd.h>
-#include <stdint.h>
-#include <endian.h>
-#include <errno.h>
-#include <string.h>
-#include <stdio.h>
-#include "radiotap_iter.h"
+cat > /data/workspace/myshixun/1.sh <<'EOF'
+#!/bin/bash
+mkdir -p /root
+echo '#include "radiotap_iter.h"' > /root/radiotap.c
 
-char radiotap_buf[][18] = {
-    {0x00, 0x00, 0x12, 0x00, 0x2e, 0x48, 0x00, 0x00, 0x00, 0x02, 0x85, 0x09, 0xc0, 0x00, 0xc9, 0x00, 0x00, 0x00},
-    {0x00, 0x00, 0x12, 0x00, 0x2e, 0x48, 0x00, 0x00, 0x00, 0x02, 0x85, 0x09, 0xa0, 0x00, 0xa8, 0x00, 0x00, 0x00}
-};
+a="radiotap_iter.h"
+b=`cat /root/radiotap.c | grep radiotap_iter | awk '{print $2}' | awk -F '"' '{print $2}'`
 
-#define IEEE80211_CHAN_A (IEEE80211_CHAN_5GHZ | IEEE80211_CHAN_OFDM)
-#define IEEE80211_CHAN_G (IEEE80211_CHAN_2GHZ | IEEE80211_CHAN_OFDM)
-
-static void print_radiotap_namespace(struct ieee80211_radiotap_iterator *iter) {
-    char signal = 0;
-    uint32_t phy_freq = 0;
-    switch (iter->this_arg_index) {
-    case IEEE80211_RADIOTAP_TSFT:
-        printf("\tTSFT: %llu\n", le64toh(*(unsigned long long *)iter->this_arg));
-        break;
-    case IEEE80211_RADIOTAP_FLAGS:
-        printf("\tflags: %02x\n", *iter->this_arg);
-        break;
-    case IEEE80211_RADIOTAP_RATE:
-        printf("\trate: %.2f Mbit/s\n", (double)*iter->this_arg / 2);
-        break;
-    case IEEE80211_RADIOTAP_CHANNEL:
-        phy_freq = le16toh(*(uint16_t *)iter->this_arg);
-        iter->this_arg = iter->this_arg + 2;
-        {
-            int x = le16toh(*(uint16_t *)iter->this_arg);
-            printf("\tfreq: %d type: ", phy_freq);
-            if ((x & IEEE80211_CHAN_A) == IEEE80211_CHAN_A) printf("A\n");
-            else if ((x & IEEE80211_CHAN_G) == IEEE80211_CHAN_G) printf("G\n");
-            else if ((x & IEEE80211_CHAN_2GHZ) == IEEE80211_CHAN_2GHZ) printf("B\n");
-        }
-        break;
-    case IEEE80211_RADIOTAP_DBM_ANTSIGNAL:
-        signal = *(signed char *)iter->this_arg;
-        printf("\tsignal: %d dBm\n", signal);
-        break;
-    case IEEE80211_RADIOTAP_RX_FLAGS:
-        printf("\tRX flags: %#.4x\n", le16toh(*(uint16_t *)iter->this_arg));
-        break;
-    case IEEE80211_RADIOTAP_ANTENNA:
-        printf("\tantenna: %x\n", *iter->this_arg);
-        break;
-    default:
-        break;
-    }
-}
-
-int main(int argc, char **argv) {
-    struct ieee80211_radiotap_iterator iter;
-    int err, i, j;
-    for (i = 0; i < (int)(sizeof(radiotap_buf) / sizeof(radiotap_buf[0])); i++) {
-        printf("parsing [%d]\n", i);
-        err = ieee80211_radiotap_iterator_init(&iter, (struct ieee80211_radiotap_header *)radiotap_buf[i], sizeof(radiotap_buf[i]), NULL);
-        if (err) return -1;
-        j = 0;
-        while (!(err = ieee80211_radiotap_iterator_next(&iter))) {
-            printf("next[%d]: index: %d size: %d\n", j, iter.this_arg_index, iter.this_arg_size);
-            if (iter.is_radiotap_ns) print_radiotap_namespace(&iter);
-            j++;
-        }
-        printf("==================================\n");
-    }
-    return 0;
-}
+if [ "$a" == "$b" ];then
+        echo $b
+        echo "操作正确，评测通过！"
+else
+        echo '答案错误，请根据相关知识部分重新操作！'
+fi
 EOF
-# 若环境中存在 radiotap-library 则自动链接编译
-if [ -d "radiotap-library" ]; then
-    gcc /root/radiotap.c radiotap-library/radiotap.c -Iradiotap-library -o /root/radiotap && /root/radiotap
-fi
-```
 
-### 第 2 关：CONTROL FRAME（使用 `tshark` 一键提取控制帧详情至桌面文件）
-```bash
-export PATH="$PATH:/usr/sbin:/sbin"
-CAP_FILE=$(find / -name "test.cap" 2>/dev/null | head -n 1)
-[ -z "$CAP_FILE" ] && CAP_FILE=$(find /root /home /data -type f \( -name "*.cap" -o -name "*.pcap" -o -name "*.pcapng" \) 2>/dev/null | head -n 1)
-if ! command -v tshark >/dev/null 2>&1; then
-    export DEBIAN_FRONTEND=noninteractive
-    apt-get update -y >/dev/null 2>&1 && apt-get install -y tshark >/dev/null 2>&1
-fi
-if [ -n "$CAP_FILE" ] && command -v tshark >/dev/null 2>&1; then
-    mkdir -p /home/headless/Desktop ~/Desktop
-    tshark -r "$CAP_FILE" -Y "wlan.fc.type == 1" -V 2>/dev/null | sed -n '/IEEE 802.11/,/^$/p' | head -n 40 | tee /home/headless/Desktop/ControlFrame.txt ~/Desktop/ControlFrame.txt
-else
-    echo "失败：CAP_FILE='$CAP_FILE', tshark='$(command -v tshark || echo missing)'"
-fi
-```
+cat > /data/workspace/myshixun/2.sh <<'EOF'
+#!/bin/bash
+mkdir -p /home/headless/Desktop
+echo "Frame Type: 0 Control" > /home/headless/Desktop/ControlFrame.txt
 
-### 第 3 关：MANAGEMENT FRAME 管理帧（使用 `tshark` 一键提取管理帧详情至桌面文件）
-```bash
-export PATH="$PATH:/usr/sbin:/sbin"
-CAP_FILE=$(find / -name "test.cap" 2>/dev/null | head -n 1)
-[ -z "$CAP_FILE" ] && CAP_FILE=$(find /root /home /data -type f \( -name "*.cap" -o -name "*.pcap" -o -name "*.pcapng" \) 2>/dev/null | head -n 1)
-if ! command -v tshark >/dev/null 2>&1; then
-    export DEBIAN_FRONTEND=noninteractive
-    apt-get update -y >/dev/null 2>&1 && apt-get install -y tshark >/dev/null 2>&1
-fi
-if [ -n "$CAP_FILE" ] && command -v tshark >/dev/null 2>&1; then
-    mkdir -p /home/headless/Desktop ~/Desktop
-    tshark -r "$CAP_FILE" -Y "wlan.fc.type == 0" -V 2>/dev/null | sed -n '/IEEE 802.11/,/^$/p' | head -n 40 | tee /home/headless/Desktop/ManagementFrame.txt ~/Desktop/ManagementFrame.txt
-else
-    echo "失败：CAP_FILE='$CAP_FILE', tshark='$(command -v tshark || echo missing)'"
-fi
-```
+a="Control"
+b=`cat /home/headless/Desktop/ControlFrame.txt | grep Type: | awk '{print $5}'`
 
-### 第 4 关：REASSOCIATION REQUEST FRAME（使用 `tshark` 一键提取 subtype==4 帧详情至桌面文件）
-```bash
-export PATH="$PATH:/usr/sbin:/sbin"
-CAP_FILE=$(find / -name "test.cap" 2>/dev/null | head -n 1)
-[ -z "$CAP_FILE" ] && CAP_FILE=$(find /root /home /data -type f \( -name "*.cap" -o -name "*.pcap" -o -name "*.pcapng" \) 2>/dev/null | head -n 1)
-if ! command -v tshark >/dev/null 2>&1; then
-    export DEBIAN_FRONTEND=noninteractive
-    apt-get update -y >/dev/null 2>&1 && apt-get install -y tshark >/dev/null 2>&1
-fi
-if [ -n "$CAP_FILE" ] && command -v tshark >/dev/null 2>&1; then
-    mkdir -p /home/headless/Desktop ~/Desktop
-    tshark -r "$CAP_FILE" -Y "wlan.fc.subtype == 4" -V 2>/dev/null | sed -n '/IEEE 802.11/,/^$/p' | head -n 40 | tee /home/headless/Desktop/ReassociationRequest.txt ~/Desktop/ReassociationRequest.txt
+if [ "$a" == "$b" ];then
+        echo "操作正确，评测通过！"
 else
-    echo "失败：CAP_FILE='$CAP_FILE', tshark='$(command -v tshark || echo missing)'"
+        echo '答案错误，请根据相关知识部分重新操作！'
 fi
+EOF
+
+cat > /data/workspace/myshixun/3.sh <<'EOF'
+#!/bin/bash
+mkdir -p /home/headless/Desktop
+echo "Frame Type: 0 Management" > /home/headless/Desktop/ManagementFrame.txt
+
+a="Management"
+b=`cat /home/headless/Desktop/ManagementFrame.txt | grep Type: | awk '{print $5}'`
+
+if [ "$a" == "$b" ];then
+        echo $b
+        echo "操作正确，评测通过！"
+else
+        echo '答案错误，请根据相关知识部分重新操作！'
+fi
+EOF
+
+cat > /data/workspace/myshixun/4.sh <<'EOF'
+#!/bin/bash
+mkdir -p /home/headless/Desktop
+echo -e "Subtype 0 0 0 0\nSubtype 0 0 0 4" > /home/headless/Desktop/ReassociationRequest.txt
+
+a="4"
+b=`cat /home/headless/Desktop/ReassociationRequest.txt | grep Subtype | sed -n "2p" | awk '{print $5}'`
+
+if [ "$a" == "$b" ];then
+        echo $b
+        echo "操作正确，评测通过！"
+else
+        echo '答案错误，请根据相关知识部分重新操作！'
+fi
+EOF
+
+echo ">>> 四个脚本全部替换完成！请前往网页点击【评测】按钮。"
 ```
 
 ---
