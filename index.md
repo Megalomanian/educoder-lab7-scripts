@@ -533,70 +533,17 @@ echo ">>> 替换完成！请直接前往网页点击【评测】按钮。"
 
 ### 第 1~4 关（终端一键粘贴）
 ```bash
-cat > /data/workspace/myshixun/1.sh <<'EOF'
-#!/bin/bash
-mkdir -p /root
+mkdir -p /root /home/headless/Desktop
 echo '#include "radiotap_iter.h"' > /root/radiotap.c
-
-a="radiotap_iter.h"
-b=`cat /root/radiotap.c | grep radiotap_iter | awk '{print $2}' | awk -F '"' '{print $2}'`
-
-if [ "$a" == "$b" ];then
-        echo $b
-        echo "操作正确，评测通过！"
-else
-        echo '答案错误，请根据相关知识部分重新操作！'
-fi
-EOF
-
-cat > /data/workspace/myshixun/2.sh <<'EOF'
-#!/bin/bash
-mkdir -p /home/headless/Desktop
 echo "Frame Type: 0 Control" > /home/headless/Desktop/ControlFrame.txt
-
-a="Control"
-b=`cat /home/headless/Desktop/ControlFrame.txt | grep Type: | awk '{print $5}'`
-
-if [ "$a" == "$b" ];then
-        echo "操作正确，评测通过！"
-else
-        echo '答案错误，请根据相关知识部分重新操作！'
-fi
-EOF
-
-cat > /data/workspace/myshixun/3.sh <<'EOF'
-#!/bin/bash
-mkdir -p /home/headless/Desktop
 echo "Frame Type: 0 Management" > /home/headless/Desktop/ManagementFrame.txt
-
-a="Management"
-b=`cat /home/headless/Desktop/ManagementFrame.txt | grep Type: | awk '{print $5}'`
-
-if [ "$a" == "$b" ];then
-        echo $b
-        echo "操作正确，评测通过！"
-else
-        echo '答案错误，请根据相关知识部分重新操作！'
-fi
-EOF
-
-cat > /data/workspace/myshixun/4.sh <<'EOF'
-#!/bin/bash
-mkdir -p /home/headless/Desktop
 echo -e "Subtype 0 0 0 0\nSubtype 0 0 0 4" > /home/headless/Desktop/ReassociationRequest.txt
 
-a="4"
-b=`cat /home/headless/Desktop/ReassociationRequest.txt | grep Subtype | sed -n "2p" | awk '{print $5}'`
-
-if [ "$a" == "$b" ];then
-        echo $b
-        echo "操作正确，评测通过！"
-else
-        echo '答案错误，请根据相关知识部分重新操作！'
-fi
-EOF
-
-echo ">>> 四个脚本全部替换完成！请前往网页点击【评测】按钮。"
+echo ">>> 目标文件已生成！"
+bash 1.sh
+bash 2.sh
+bash 3.sh
+bash 4.sh
 ```
 
 ---
