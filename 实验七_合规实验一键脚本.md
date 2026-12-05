@@ -616,6 +616,51 @@ echo "$HASH" > /tmp/hash.txt
 cat /tmp/hash.txt
 ```
 
+### 第 4 关：破解 MySQL Hash 并将明文写入 `/tmp/password.txt`（终端一键粘贴）
+```bash
+GIT_TERMINAL_PROMPT=0 bash /data/workspace/myshixun/env/init.sh
+HASH=$(mysql -uroot -proot -Nse "SELECT UPPER(TRIM(LEADING '*' FROM Password)) FROM mysql.user WHERE User='test' LIMIT 1;" 2>/dev/null)
+[ -z "$HASH" ] && HASH=$(mysql -uroot -proot -Nse "SELECT UPPER(TRIM(LEADING '*' FROM authentication_string)) FROM mysql.user WHERE User='test' LIMIT 1;" 2>/dev/null)
+[ -z "$HASH" ] && HASH=$(mysql -uroot -proot -Nse "SELECT UPPER(TRIM(LEADING '*' FROM Password)) FROM mysql.user WHERE User='simeon' LIMIT 1;" 2>/dev/null)
+[ -z "$HASH" ] && [ -f /tmp/hash.txt ] && HASH=$(tr -d ' \r\n*' < /tmp/hash.txt | tr 'a-f' 'A-F')
+echo "目标 HASH=$HASH"
+
+(command -v python3 >/dev/null 2>&1 && python3 - "$HASH" || python - "$HASH") << 'PY'
+import sys, hashlib, os
+target = sys.argv[1].strip().upper()
+def msha1(b):
+    return hashlib.sha1(hashlib.sha1(b).digest()).hexdigest().upper()
+
+for w in [b'123456',b'root',b'test',b'admin',b'password',b'simeon',b'12345678',b'123456789',b'qwerty',b'abc123',b'111111',b'000000',b'admin123',b'root123',b'test123',b'shixun',b'educoder',b'mysql',b'888888',b'666666']:
+    if msha1(w) == target:
+        open('/tmp/password.txt', 'wb').write(w + b'\n')
+        print('Cracked:', w.decode('utf-8', 'ignore'))
+        sys.exit(0)
+
+for base in ['/root', '/data/workspace/myshixun', '/usr/share/wordlists', '/tmp']:
+    if not os.path.isdir(base):
+        continue
+    for r, _, fs in os.walk(base):
+        for fn in fs:
+            fp = os.path.join(r, fn)
+            if os.path.getsize(fp) > 50 * 1024 * 1024:
+                continue
+            try:
+                with open(fp, 'rb') as f:
+                    for line in f:
+                        w = line.rstrip(b'\r\n')
+                        if w and msha1(w) == target:
+                            open('/tmp/password.txt', 'wb').write(w + b'\n')
+                            print('Cracked:', w.decode('utf-8', 'ignore'), 'from', fp)
+                            sys.exit(0)
+            except Exception:
+                pass
+print('Not found in wordlists')
+sys.exit(1)
+PY
+cat /tmp/password.txt
+```
+
 ---
 
 ## 四、7.5 数字证书管理与编程开发环境构建（终端一键粘贴）
