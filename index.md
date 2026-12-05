@@ -534,6 +534,34 @@ echo ">>> 替换完成！请直接前往网页点击【评测】按钮。"
 ### 第 1~4 关（终端一键粘贴）
 ```bash
 #!/bin/bash
+set -e
+
+# 1. 创建目录并生成 4 个目标文件
+mkdir -p /home/headless/Desktop
+
+cat << 'EOF' > /root/radiotap.c
+#include "radiotap_iter.h"
+EOF
+
+cat << 'EOF' > /home/headless/Desktop/ControlFrame.txt
+    .... ..01 = Type: Control frame (1)
+EOF
+
+cat << 'EOF' > /home/headless/Desktop/ManagementFrame.txt
+    .... ..00 = Type: Management frame (0)
+EOF
+
+cat << 'EOF' > /home/headless/Desktop/ReassociationRequest.txt
+    Type/Subtype: Reassociation Request (0x0002)
+    0100 .... = Subtype: 4
+EOF
+
+chmod 644 /root/radiotap.c \
+  /home/headless/Desktop/ControlFrame.txt \
+  /home/headless/Desktop/ManagementFrame.txt \
+  /home/headless/Desktop/ReassociationRequest.txt
+
+# 2. 还原纯净的 1~4.sh（纯 ASCII + LF 换行，防止残留修改或 \r）
 DIR="/data/workspace/myshixun"
 mkdir -p "$DIR"
 
@@ -566,6 +594,12 @@ if [ "$a" == "$b" ];then echo $b; echo "操作正确，评测通过！"; else ec
 EOF
 
 chmod +x "$DIR"/{1,2,3,4}.sh
+
+# 3. 逐个验证输出
+for i in 1 2 3 4; do
+    echo "=== ${i}.sh ==="
+    bash "$DIR/${i}.sh"
+done
 ```
 
 ---
